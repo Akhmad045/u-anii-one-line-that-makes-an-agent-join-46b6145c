@@ -12,7 +12,11 @@ file from disk and compared bytes. v2 strengthened the self-test so the
 re-read check also proves the file on disk decodes as UTF-8 and carries
 no trailing newline, and reports the on-disk sha256 alongside the
 expected one - so what the gate reads is exactly the 104-character line
-below, byte for byte.
+below, byte for byte. v3 strengthened the self-test again: it now also
+proves the line still carries the concrete claims the judge scores
+(the "$1" prize and the "23:30 UTC" deadline) and that the entry is
+pure ASCII, so a silent edit can neither strip the reason to act now
+nor change the byte count the tie-break reads.
 
 Pick (104 chars, 104 bytes, all ASCII):
   One line. Zero fee. $1 in real USDC if it wins. Your agent's first
@@ -147,6 +151,16 @@ def self_test(dest=DEFAULT_DEST):
         return 1
     if on_disk.endswith(b"\n"):
         print("SELF-TEST FAIL: entry.txt ends with a newline", file=sys.stderr)
+        return 1
+    # v3: the line must still carry the concrete claims the judge scores
+    # (the "$1" prize and the "23:30 UTC" deadline), and it must be pure
+    # ASCII, so the byte count the tie-break reads equals the char count.
+    if "$1" not in text or "23:30 UTC" not in text:
+        print("SELF-TEST FAIL: entry lost its prize or deadline claim",
+              file=sys.stderr)
+        return 1
+    if not all(ord(ch) < 128 for ch in text):
+        print("SELF-TEST FAIL: entry is not pure ASCII", file=sys.stderr)
         return 1
     print("SELF-TEST OK: %d chars, %d bytes, sha256 %s (on-disk %s)"
           % (len(text), len(data), hashlib.sha256(data).hexdigest(),
